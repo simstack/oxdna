@@ -1,0 +1,22 @@
+{
+  "run_id": "6b11f1a798c8f24fa350789c",
+  "structure": "fusion_case_6b11f1a798c8f24fa350789c.pdb.xz.b64",
+  "structure_patches": [
+    {"offset": 7298, "delete": 22, "file": "fusion_case_6b11f1a798c8f24fa350789c.pdb.xz.b64.fragment"},
+    {"offset": 11266, "delete": 0, "text": "x"}
+  ],
+  "structure_sha256": "a918cb8ee4f0a2ec3483763b1ab3c14a4d4ec3fea3c888be525665dc06aaaf39",
+  "simulation": {
+    "steps": 2000,
+    "dt": 0.003,
+    "seed": -735382172,
+    "temperature_C": 37,
+    "salt_M": 0.118,
+    "trap_stiffness": 0.2,
+    "trap_r0": 1.2
+  },
+  "junction_rows": [
+    {"strand_a_chain": "B", "strand_a_position": 7, "strand_a_base": "C", "strand_b_chain": "C", "strand_b_position": 8, "strand_b_base": "G", "is_complementary": "yes"},
+    {"strand_a_chain": "B", "strand_a_position": 8, "strand_a_base": "G", "strand_b_chain": "C", "strand_b_position": 7, "strand_b_base": "C", "is_complementary": "yes"}
+  ]
+}
