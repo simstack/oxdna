@@ -9,13 +9,16 @@ authors = [
   { name = "Wolfgang Wenzel", email = "wolfgang.wenzel@kit.edu" }
 ]
 dependencies = [
+    "biopython",
     "numpy==2.5.0",
     "pandas",
+    "scadnano",
     "simstack",
 ]
 
 [project.entry-points."simstack.modules"]
 oxdna = "oxdna"
+taxcoxDNA = "taxcoxDNA"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
@@ -31,25 +34,13 @@ local_scheme = "no-local-version"
 fallback_version = "0.1.0"
 
 [tool.hatch.build.hooks.vcs]
-version-file = "_version.py"
+version-file = "src/oxdna/_version.py"
 
 [tool.hatch.metadata]
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-bypass-selection = true
-
-[tool.hatch.build.targets.wheel.force-include]
-"__init__.py" = "oxdna/__init__.py"
-"_version.py" = "oxdna/_version.py"
-"nodes" = "oxdna/nodes"
-"models" = "oxdna/models"
-"util" = "oxdna/util"
-"part1_md" = "oxdna/part1_md"
-"part2_umbrella" = "oxdna/part2_umbrella"
-"templates" = "oxdna/templates"
-"testing" = "oxdna/testing"
-"data" = "oxdna/data"
+packages = ["src/oxdna", "src/taxcoxDNA"]
 
 [tool.uv.sources]
 simstack = { git = "https://github.com/simstack/simstack.git", rev = "ww/new-features" }

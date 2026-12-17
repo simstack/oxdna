@@ -13,3 +13,4 @@ _version.py
 vendor/
 simstack.toml
 yls6_smoke_inspect/
+node_models.txt

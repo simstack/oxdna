@@ -39,20 +39,16 @@ RUN git clone --depth 1 --branch v3.8.1 https://github.com/lorenzo-rovigatti/oxD
  && command -v oxDNA \
  && command -v DNAnalysis
 
+RUN git clone https://github.com/lorenzo-rovigatti/tacoxDNA.git /opt/tacoxDNA \
+ && git -C /opt/tacoxDNA checkout b8a1706d27548c96dcb13eabc8e5b9340bf241c3
+
 ENV UV_PYTHON=/opt/conda/bin/python
 ENV UV_PROJECT_ENVIRONMENT=/opt/conda
 ENV PATH="/usr/local/bin:/opt/conda/bin:/root/.local/bin:$PATH"
 
 WORKDIR /build/oxdna
-COPY pyproject.docker README.md __init__.py ./
-COPY nodes ./nodes
-COPY models ./models
-COPY util ./util
-COPY part1_md ./part1_md
-COPY part2_umbrella ./part2_umbrella
-COPY templates ./templates
-COPY testing ./testing
-COPY data ./data
+COPY pyproject.docker README.md ./
+COPY src ./src
 
 ARG UV_GIT_SHAS=unknown
 ARG PACKAGE_VERSION=0.1.0

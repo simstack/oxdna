@@ -1,4 +1,5 @@
 .git
+**/.git
 .venv
 vendor
 **/__pycache__

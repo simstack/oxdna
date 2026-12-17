@@ -14,6 +14,18 @@ run_command = "oxDNA"
 docker_image = "oxdna:latest"
 run_command = "DNAnalysis"
 
+[local.program.fusion_score_md]
+docker_image = "oxdna:latest"
+run_command = "oxDNA"
+
+[local.program.fusion_score_pair_energies]
+docker_image = "oxdna:latest"
+run_command = "DNAnalysis"
+
+[local.program.fusion_umbrella]
+docker_image = "oxdna:latest"
+run_command = "oxDNA"
+
 [local.program.fragment]
 docker_image = "oxdna:latest"
 run_command = "oxDNA"

@@ -3,11 +3,11 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from oxdna.models.system import OxdnaSystem
+from oxdna.models.system import OxdnaFusion
 from oxdna.part1_md import prepare_fusion
 from oxdna.testing.yls6 import example_dir, yls6_production_settings, yls6_smoke_settings
-from oxdna.util.oxdna_io import designed_pairs, read_topology
-from oxdna.util.system_dict import build_system_dict
+from oxdna.util.oxdna_io import read_topology
+from oxdna.util.system_dict import fusion_dict, production_dict
 
 
 def test_production_settings_match_the_yls6_parameters():
@@ -53,32 +53,50 @@ def test_missing_system_field_raises():
     settings = yls6_production_settings()
     del settings["temperature_C"]
     with pytest.raises(ValueError, match="temperature_C"):
-        build_system_dict(settings, example_dir())
+        production_dict(settings, example_dir())
+    fusion_settings = yls6_production_settings()
+    del fusion_settings["temperature_C"]
+    del fusion_settings["umbrella"]
+    del fusion_settings["concentration_M"]
+    built = fusion_dict(fusion_settings, example_dir())
+    assert "temperature_C" not in built
+    assert "umbrella" not in built
+    assert "name" not in OxdnaFusion.model_fields
+    assert "partner_a" not in OxdnaFusion.model_fields
+    assert "strands_a" in OxdnaFusion.model_fields
+    assert "strands_b" in OxdnaFusion.model_fields
+    assert "round_equilibration_steps" not in OxdnaFusion.model_fields
     with pytest.raises(ValidationError):
-        OxdnaSystem(name="YLs6")
+        OxdnaFusion(name="YLs6")
 
 
 def test_prepare_fusion_writes_traps_for_the_designed_pairs(tmp_path):
     data = example_dir()
-    system = build_system_dict(yls6_production_settings(), data)
-    topology = read_topology(data / "YLs6.top")
-    pairs = designed_pairs(system, topology)
-    assert len(pairs) == 6
+    system = fusion_dict(yls6_production_settings(), data)
+    assert "sticky_sequence" not in system["partner_a"]
+    assert "sticky_sequence" not in system["partner_b"]
+    original = read_topology(data / "YLs6.top")
     out = tmp_path / "fusion"
     prepare_fusion.main(system, out)
+    written = read_topology(out / "topology.top")
+    assert list(written["base"]) == list(original["base"])
+    prepared = json.loads((out / "prepare.json").read_text())
+    assert prepared["sticky_sequence_a"] == "CGATTGACTCTC"
+    assert prepared["sticky_sequence_b"] == "GAGAGT"
+    assert len(prepared["designed_pairs"]) == 6
     traps = (out / "mutual_trap.txt").read_text()
-    assert traps.count("type = mutual_trap") == 2 * len(pairs)
+    assert traps.count("type = mutual_trap") == 12
     text = (out / "input").read_text()
     assert "backend = CUDA" in text
     assert "seq_dep_file = oxDNA2_sequence_dependent_parameters.txt" in text
     qc = json.loads((out / "qc.json").read_text())
     assert qc["status"] == "ok"
-    assert qc["n_designed_pairs"] == len(pairs)
-    assert qc["n_traps"] == 2 * len(pairs)
+    assert qc["n_designed_pairs"] == 6
+    assert qc["n_traps"] == 12
 
 
 def test_cpu_backend_omits_cuda_keys(tmp_path):
-    system = build_system_dict(yls6_smoke_settings(), example_dir())
+    system = fusion_dict(yls6_smoke_settings(), example_dir())
     out = tmp_path / "fusion"
     prepare_fusion.main(system, out)
     text = (out / "input").read_text()
