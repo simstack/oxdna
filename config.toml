@@ -49,3 +49,45 @@ run_command = "oxDNA"
 [local.program.umbrella_analysis]
 docker_image = "oxdna:latest"
 run_command = "oxDNA"
+
+[int-nano]
+os = "linux"
+
+[int-nano.program.fuse]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.production_md]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.pair_energies]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/DNAnalysis"
+
+[int-nano.program.fusion_score_md]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.fusion_score_pair_energies]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/DNAnalysis"
+
+[int-nano.program.fusion_umbrella]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.fragment]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.umbrella_round]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.update_weights]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.umbrella_tune]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.umbrella_production]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.umbrella_analysis]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano-oxdna]
+same_as="int-nano"
