@@ -28,6 +28,7 @@ from .biopython_records import (
 )
 from .dna_alignment import DNAAlignmentResult
 from .distance_umbrella import OxdnaFusionUmbrellaResult, OxdnaFusionUmbrellaSettings
+from .build_complex import BuildComplexResult, BuildComplexSettings
 from .fusion_score import (
     OxdnaFusionScoreResult,
     OxdnaFusionScoreSettings,
@@ -44,6 +45,8 @@ __all__ = [
     "ResidueVariant",
     "StructureRecord",
     "DNAAlignmentResult",
+    "BuildComplexResult",
+    "BuildComplexSettings",
     "OxdnaFusionUmbrellaResult",
     "OxdnaFusionUmbrellaSettings",
     "OxdnaFusionScoreResult",

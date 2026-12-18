@@ -11,6 +11,7 @@ from oxdna.models.biomolecular_sequences import (
     ProteinSequence,
 )
 from oxdna.models.dna_alignment import DNAAlignmentResult
+from oxdna.models.build_complex import BuildComplexResult, BuildComplexSettings
 from oxdna.models.distance_umbrella import OxdnaFusionUmbrellaResult, OxdnaFusionUmbrellaSettings
 from oxdna.models.fusion_score import (
     OxdnaFusionScoreResult,
@@ -38,6 +39,7 @@ from oxdna.models.system import (
 
 _WORKFLOW_EXPORTS = {
     "dna_alignment",
+    "build_complex",
     "fragment",
     "fuse",
     "fusion_umbrella",
@@ -74,6 +76,8 @@ __all__ = [
     "NucleicAcidStrand",
     "ProteinSequence",
     "DNAAlignmentResult",
+    "BuildComplexResult",
+    "BuildComplexSettings",
     "OxdnaFusionUmbrellaResult",
     "OxdnaFusionUmbrellaSettings",
     "OxdnaFusionScoreResult",
@@ -97,6 +101,7 @@ __all__ = [
     "OxdnaWeightUpdate",
     "fragment",
     "dna_alignment",
+    "build_complex",
     "prepare_fusion",
     "prepare_fusion_oxdna",
     "fusion_score_output",

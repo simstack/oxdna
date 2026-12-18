@@ -811,8 +811,10 @@ def prepare_fusion_md_inputs(
         **model_values(system, settings["temperature_C"]),
         "TOPOLOGY": "topology.top",
         "CONF": "start.dat",
+        "TRAP_FILE": "mutual_trap.txt",
         "STEPS": settings["fusion_steps"],
         "CONF_INTERVAL": settings["print_conf_interval"],
+        "REFRESH_VEL": 1,
     }))
     prepare = {
         "designed_pairs": [list(pair) for pair in pairs],

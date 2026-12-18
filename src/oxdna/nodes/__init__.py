@@ -1,5 +1,6 @@
 from oxdna.nodes.fragment import fragment
 from oxdna.nodes.dna_alignment import dna_alignment
+from oxdna.nodes.build_complex import build_complex
 from oxdna.nodes.prepare_fusion import prepare_fusion
 from oxdna.nodes.prepare_fusion_oxdna import prepare_fusion_oxdna
 from oxdna.nodes.oxdna_fusion_score import (
@@ -21,6 +22,7 @@ from oxdna.nodes.update_weights import update_weights
 __all__ = [
     "fragment",
     "dna_alignment",
+    "build_complex",
     "prepare_fusion",
     "prepare_fusion_oxdna",
     "oxdna_fusion_score",

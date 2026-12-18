@@ -6,6 +6,10 @@ os = "windows"
 docker_image = "oxdna:latest"
 run_command = "oxDNA"
 
+[local.program.build_complex]
+docker_image = "oxdna:latest"
+run_command = "oxDNA"
+
 [local.program.production_md]
 docker_image = "oxdna:latest"
 run_command = "oxDNA"
@@ -54,6 +58,9 @@ run_command = "oxDNA"
 os = "linux"
 
 [int-nano.program.fuse]
+run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
+
+[int-nano.program.build_complex]
 run_command = "/home/ws/bj7610/apptainers/oxdna-9ca8a0ff-bin/oxDNA"
 
 [int-nano.program.production_md]

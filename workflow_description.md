@@ -130,6 +130,20 @@ A ForEach over systems runs the same chain for each sticky-end pair or mutant.
 - **NUPACK** (bound fraction and T_m of the free sticky ends) could be a separate, optional workflow
   if its licence allows; it takes seconds locally, so it is not needed here.
 
+## Sequence-driven complex building
+
+`build_complex` accepts a saved `BioMolecularSequenceSystem` containing linear DNA strands and a
+`BuildComplexSettings` model. It aligns each pair antiparallel, ranks candidate pairs by longest
+contiguous complementary run and then total complementary contacts, and greedily assigns disjoint
+strand pairs. Each strand is included once in the output topology; only canonical complementary
+alignment columns receive mutual harmonic traps. A straight duplex register seeds each selected pair,
+and the full topology is relaxed through constant-temperature MD stages linearly spanning the
+configured start and end temperatures. Each stage uses the configured step count, and later stages
+restart from the prior stage's final frame without refreshing velocities. Protein, RNA, circular,
+ambiguous-base, and no-contact inputs are rejected. The run archive contains the selection report,
+stage inputs, logs and final configuration; reported strand indices are zero-based in the input
+system. Pair selection is a deterministic heuristic, not a general secondary-structure prediction.
+
 ## Code folder
 
 The scripts in this folder implement the steps above; `README.md` lists the commands and outputs.

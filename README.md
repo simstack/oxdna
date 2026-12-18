@@ -10,6 +10,7 @@ The Python package lives under `src/oxdna`. `pyproject.toml` installs it for loc
 |---|---|
 | `oxdna_pdb_to_oxdna` | Convert an atomistic DNA PDB to topology and configuration |
 | `dna_alignment` | Align DNA strands, return base-pair columns, and build idealized all-atom helices |
+| `build_complex` | Align a DNA sequence system, add base-pair restraints, and relax it by staged-temperature MD |
 | `fuse` | I.2 mutual-trap MD |
 | `production_md` | I.3 production MD and checks |
 | `pair_energies` | I.4 DNAnalysis and the energy decomposition |
@@ -22,7 +23,7 @@ The Python package lives under `src/oxdna`. `pyproject.toml` installs it for loc
 | `umbrella_analysis` | II.4 fractions, melting temperatures, F(n) |
 | `oxdna_fusion_score_x` | Score uploaded oxDNA topology/configuration files and attach an all-atom PDB |
 
-Each node takes the model for that step only. Fusion does not ask for umbrella lengths, and the umbrella round does not ask for the MD traps. `md_backend` is `CPU` or `CUDA` on the MD steps. `stop_on_qc_fail` decides whether a failed `qc.json` stops the node. oxDNA and DNAnalysis are taken from `PATH`. oxDNA 3.6.0 is refused for VMMC.
+Each node takes inputs in dedicated models. `build_complex` takes both the sequence system and its annealing settings; fusion does not ask for umbrella lengths, and the umbrella round does not ask for the MD traps. `md_backend` is `CPU` or `CUDA` on the MD steps. `stop_on_qc_fail` decides whether a failed `qc.json` stops the node. oxDNA and DNAnalysis are taken from `PATH`. oxDNA 3.6.0 is refused for VMMC.
 
 `oxdna_pdb_to_oxdna` takes an `OxdnaPdbInput` model containing a PDB file, its residue order (`35` or `53`), and an optional `models_as_strands` flag. It uses tacoxDNA's PDB converter and returns `OxdnaData`. By default only the first PDB model is converted; alternate locations use tacoxDNA's PDB parsing rules. Outside the container, install tacoxDNA and set `TACOXDNA_PDB_CONVERTER` to the path of `src/PDB_oxDNA.py`. Converted structures may require relaxation before simulation.
 
@@ -45,8 +46,8 @@ The image compiles oxDNA v3.8.1 with CUDA off and installs the SimStack package 
 A gitignored `simstack.toml` is required before calling nodes (`await context.initialize()` with no arguments). Then:
 
 ```bash
-uv run create_model_table
-uv run create_node_table
+uv run create_model_table --dir src/oxdna/models --drops src --ignore-entrypoints
+uv run create_node_table --dir src/oxdna/nodes --drops src --ignore-entrypoints
 uv run python -m oxdna.testing.yls6_smoke
 ```
 
@@ -80,6 +81,8 @@ async def round_trip():
 The public record types are exported from `oxdna.models`. Models, chains, residues and atoms retain their order and identifiers; atom coordinates, serial numbers, element, occupancy, B-factor, alternate locations and optional anisotropic and sigma data are preserved. Disordered atom and residue alternatives and their selections are preserved. Loading validates child counts, ordering and identifiers; missing or inconsistent records raise errors. Records created before child counts were introduced require migration.
 
 `dna_alignment` accepts a `BioMolecularSequenceSystem` containing at least two non-empty DNA strands and no protein references. It globally aligns every strand pair in antiparallel orientation and returns a `DNAAlignmentResult` containing a SimStack `SimpleTable` of all aligned columns (including mismatches and gaps) and the persisted `StructureRecord`. The PDB contains all atoms, including hydrogens, for unambiguous A/C/G/T residues, using the bundled tacoxDNA all-atom DNA template. Each chain remains a continuous ideal helix; gaps affect the shared register but are not modeled as loops, and mismatched bases are rotated around their glycosidic bonds to reduce steric overlap. Multiple pair alignments are spatially separated. This is an idealized starting model, not a force-field-minimized or experimentally validated structure; ambiguous IUPAC bases remain valid for alignment but are rejected for atomistic construction.
+
+`build_complex` takes a `BioMolecularSequenceSystem` and `BuildComplexSettings`. It accepts at least two linear DNA strands with only A/C/G/T bases and rejects protein references. Each antiparallel strand-pair alignment is ranked by its longest contiguous complementary run, then by its total complementary contacts; a deterministic greedy selection prevents any strand or nucleotide from receiving competing restraints. Every input strand appears once in the oxDNA topology. Selected pairs are seeded in separate straight duplex registers and held by mutual harmonic traps while MD runs through constant-temperature stages from `start_temperature_C` to `end_temperature_C`, inclusive, using `steps_per_stage` at each temperature. Velocities are initialized in the first stage and retained from each `last_conf.dat` on subsequent stages. The result reports selected strand indices as zero-based positions in the input system. The bundled oxDNA2 sequence-dependent parameters are used. The output archive contains each stage's input/log/configuration, the selected and rejected alignment assignments, and the final configuration. This deterministic pair-selection heuristic is not a full multi-strand secondary-structure prediction; ambiguous or competing structures require user review.
 
 Saving writes multiple documents without a transaction, so failure can leave partial records; deletion does not cascade. Atoms are embedded in residue documents, which are subject to MongoDB's document-size limit. Arbitrary `xtra` data, source headers, bonds and byte-identical PDB/mmCIF output are not preserved. This API is separate from the existing `pdb_to_oxdna` file conversion node.
 

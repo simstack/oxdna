@@ -1,5 +1,6 @@
 from oxdna import models
 from oxdna.models import (
+    build_complex,
     biomolecular_sequences,
     biopython_records,
     dna_alignment,
@@ -19,6 +20,8 @@ def test_public_models_are_source_model_classes():
         "ResidueVariant": biopython_records,
         "StructureRecord": biopython_records,
         "DNAAlignmentResult": dna_alignment,
+        "BuildComplexResult": build_complex,
+        "BuildComplexSettings": build_complex,
         "OxdnaFusionUmbrellaResult": distance_umbrella,
         "OxdnaFusionUmbrellaSettings": distance_umbrella,
         "OxdnaFusionScoreResult": fusion_score,

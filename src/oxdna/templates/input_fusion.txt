@@ -20,13 +20,13 @@ topology = {TOPOLOGY}
 conf_file = {CONF}
 fix_diffusion = false
 external_forces = true
-external_forces_file = mutual_trap.txt
+external_forces_file = {TRAP_FILE}
 
 steps = {STEPS}
 trajectory_file = trajectory.dat
 energy_file = energy.dat
 lastconf_file = last_conf.dat
-refresh_vel = 1
+refresh_vel = {REFRESH_VEL}
 time_scale = linear
 restart_step_counter = 1
 print_conf_interval = {CONF_INTERVAL}

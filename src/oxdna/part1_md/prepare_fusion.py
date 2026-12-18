@@ -34,7 +34,8 @@ def main(s, out):
     (out / "sticky_pairs.op").write_text(bond_op(pairs, "sticky_end"))
     (out / "input").write_text(fill_template("input_fusion.txt", {
         **model_values(s, m["fusion_temperature_C"]), "TOPOLOGY": "topology.top", "CONF": "start.dat",
-        "STEPS": int(m["fusion_steps"]), "CONF_INTERVAL": int(m["print_conf_interval"])}))
+        "TRAP_FILE": "mutual_trap.txt", "STEPS": int(m["fusion_steps"]),
+        "CONF_INTERVAL": int(m["print_conf_interval"]), "REFRESH_VEL": 1}))
     copy_seq_dep(s, out)
 
     start_distance = min(hb_distance(conf, box, i, j) for i, j in pairs)
