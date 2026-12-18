@@ -50,6 +50,13 @@ async def build_complex(
             settings,
             program["run_command"],
         )
+        contact_report = prepared["contact_report"]
+        if node_runner is not None:
+            node_runner.info(
+                f"Realized {contact_report['realized_count']} of "
+                f"{contact_report['selected_count']} alignment contacts "
+                f"at step {contact_report['observed_step']}"
+            )
 
         folder_file = pack_directory(work)
         await context.db.save(folder_file)
@@ -57,6 +64,7 @@ async def build_complex(
         result = BuildComplexResult(
             system_name=settings.name,
             selected_pair_count=len(prepared["pairs"]),
+            realized_pair_count=contact_report["realized_count"],
             temperatures_C=prepared["temperatures_C"],
             strand_pairs=prepared["strand_pairs"],
             configuration=configuration_file,

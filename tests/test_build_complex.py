@@ -9,6 +9,7 @@ from oxdna.util.build_complex import (
     build_complex_system,
     prepare_complex,
     run_annealing,
+    summarize_alignment_contacts,
 )
 
 
@@ -79,6 +80,21 @@ def test_mismatches_and_overhangs_only_create_complementary_restraints():
     assert len(overhang_assignments[0]["contacts"]) == 6
 
 
+def test_three_yls6_strands_build_a_seed_from_selected_alignment_registers():
+    topology, _, pairs, assignments, _ = build_complex_system(
+        [
+            strand("yls6_1", "CGATTGACTCTCCACGCTGTCCTAACCATGACCGTCGAAG"),
+            strand("yls6_2", "CGATTGACTCTCCTTCGACGGTCATGTACTAGATCAGAGG"),
+            strand("yls6_3", "CGATTGACTCTCCCTCTGATCTAGTAGTTAGGACAGCGTG"),
+        ],
+    )
+
+    selected = [assignment for assignment in assignments if assignment["selected"]]
+    assert len(topology["base"]) == 120
+    assert selected
+    assert len(pairs) == sum(len(assignment["contacts"]) for assignment in selected)
+
+
 @pytest.mark.parametrize(
     "strands, message",
     [
@@ -110,6 +126,7 @@ def test_annealing_stages_use_requested_steps_and_preserve_restart_configuration
     alignment = json.loads((tmp_path / "prepared" / "alignment.json").read_text())
     assert alignment["restraint_count"] == 6
     assert prepared["trap_path"].read_text().count("type = mutual_trap") == 12
+    assert (tmp_path / "prepared" / "alignment_contacts.op").is_file()
     calls = []
 
     def fake_run(stage, executable):
@@ -117,6 +134,9 @@ def test_annealing_stages_use_requested_steps_and_preserve_restart_configuration
         (stage / "last_conf.dat").write_text(f"configuration from {stage.name}\n")
         (stage / "oxdna.log").write_text(
             f"END OF THE SIMULATION {prepared['seq_dep_path'].name}\n",
+        )
+        (stage / "alignment_contacts.dat").write_text(
+            "123 # step\n0 11\n1 10\n",
         )
         return 0
 
@@ -132,10 +152,49 @@ def test_annealing_stages_use_requested_steps_and_preserve_restart_configuration
     ).read_text()
     assert "refresh_vel = 1" in (tmp_path / "prepared" / "stage_0001" / "input").read_text()
     assert "refresh_vel = 0" in (tmp_path / "prepared" / "stage_0002" / "input").read_text()
+    assert (tmp_path / "prepared" / "stage_0003" / "input").read_text().count(
+        "order_parameters_file = ../alignment_contacts.op"
+    ) == 1
+    assert "print_every = 123" in (tmp_path / "prepared" / "stage_0003" / "input").read_text()
     assert (
         tmp_path / "prepared" / "stage_0002" / "start.dat"
     ).read_text() == (tmp_path / "prepared" / "stage_0001" / "last_conf.dat").read_text()
     assert final_configuration.read_text().startswith("configuration from stage_0003")
+    assert prepared["contact_report"]["selected_count"] == 6
+    assert prepared["contact_report"]["realized_count"] == 2
+    assert prepared["contact_report"]["unrealized_count"] == 4
+    assert prepared["contact_report"]["observed_step"] == 123
+    assert json.loads((tmp_path / "prepared" / "contact_report.json").read_text()) == (
+        prepared["contact_report"]
+    )
+
+
+def test_final_contact_report_matches_alignment_pairs_and_valid_zero_is_distinct(tmp_path):
+    contact_file = tmp_path / "alignment_contacts.dat"
+    contact_file.write_text("100 # step\n2 9\n123 # step\n0 11\n10 1\n")
+
+    report = summarize_alignment_contacts(contact_file, [(0, 11), (1, 10), (2, 9)], 123)
+
+    assert report["realized_count"] == 2
+    assert report["unrealized_count"] == 1
+    assert report["realized_pairs"] == [[0, 11], [1, 10]]
+    assert report["unrealized_pairs"] == [[2, 9]]
+
+    contact_file.write_text("123 # step\n")
+    zero_report = summarize_alignment_contacts(contact_file, [(0, 11)], 123)
+    assert zero_report["realized_count"] == 0
+    assert zero_report["unrealized_count"] == 1
+
+
+def test_final_contact_report_rejects_missing_or_nonfinal_observations(tmp_path):
+    contact_file = tmp_path / "alignment_contacts.dat"
+
+    with pytest.raises(FileNotFoundError, match="alignment_contacts.dat"):
+        summarize_alignment_contacts(contact_file, [(0, 11)], 123)
+
+    contact_file.write_text("100 # step\n0 11\n")
+    with pytest.raises(RuntimeError, match="final step 123"):
+        summarize_alignment_contacts(contact_file, [(0, 11)], 123)
 
 
 def test_failed_annealing_stage_stops_the_sequence(tmp_path):

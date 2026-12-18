@@ -702,16 +702,24 @@ def native_decomposition_context(topology, box, configuration, inputs):
     return context
 
 
-def convert_structure_to_oxdna(structure, overlap_rows):
+def convert_structure_to_oxdna(
+    structure,
+    overlap_rows,
+    *,
+    resolve_intercomplex_clashes=True,
+    check_overlap_sites=True,
+):
     """Convert an anchored DNA structure and its complementary overlap table.
 
     Returns ``(topology, configuration, particle_pairs, box_size)``. Coordinates
     are converted from Angstroms to oxDNA units and translated into a centered box.
+    Optional clash resolution and overlap-site checks remain enabled by default;
+    sequence-driven complex seeds can defer those contact checks to restrained MD.
     """
     if not isinstance(structure, BioStructure) or not structure.child_list:
         raise TypeError("structure must be a non-empty Bio.PDB Structure")
     if len(structure.child_list) != 1:
-        raise ValueError("fusion scoring requires exactly one structural model")
+        raise ValueError("oxDNA conversion requires exactly one structural model")
 
     strands = {}
     particle_for = {}
@@ -758,10 +766,11 @@ def convert_structure_to_oxdna(structure, overlap_rows):
     }
     overlap_rows = list(overlap_rows)
     pairs = _pair_rows_to_particles(structure, overlap_rows, particle_for)
-    configuration = _resolve_intercomplex_base_site_clash(
-        structure, overlap_rows, configuration, pairs, particle_for,
-    )
-    _validate_converted_geometry(topology, configuration, pairs)
+    if resolve_intercomplex_clashes:
+        configuration = _resolve_intercomplex_base_site_clash(
+            structure, overlap_rows, configuration, pairs, particle_for,
+        )
+    _validate_converted_geometry(topology, configuration, pairs, check_overlap_sites=check_overlap_sites)
     spans = np.ptp(configuration[:, :3], axis=0)
     box_size = max(30.0, float(spans.max()) + 20.0)
     return topology, configuration, pairs, box_size
@@ -812,6 +821,9 @@ def prepare_fusion_md_inputs(
         "TOPOLOGY": "topology.top",
         "CONF": "start.dat",
         "TRAP_FILE": "mutual_trap.txt",
+        "HB_OUTPUT_FILE": "sticky_bonds.dat",
+        "HB_PRINT_INTERVAL": 10_000,
+        "HB_ORDER_PARAMETERS_FILE": "sticky_pairs.op",
         "STEPS": settings["fusion_steps"],
         "CONF_INTERVAL": settings["print_conf_interval"],
         "REFRESH_VEL": 1,

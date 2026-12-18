@@ -12,7 +12,7 @@ from oxdna.util.dna_alignment import align_dna_strands
 from oxdna.util.dna_geometry import build_atomistic_strand
 from oxdna.util.execution import log_problems, run_oxdna
 from oxdna.util.fusion_score import convert_structure_to_oxdna
-from oxdna.util.oxdna_io import fill_template, write_configuration, write_json, write_topology
+from oxdna.util.oxdna_io import bond_op, fill_template, write_configuration, write_json, write_topology
 from oxdna.util.sequence_parameters import copy_bundled_sequence_parameters
 
 
@@ -198,7 +198,7 @@ def build_complex_system(strands):
         pair = candidate["pair"]
         offsets = [
             column.strand_a_index - (len(pair.strand_b.sequence) - 1 - column.strand_b_index)
-            for column in pair.columns
+            for column in candidate["contacts"]
             if column.strand_a_index is not None and column.strand_b_index is not None
         ]
         register = sorted(Counter(offsets).items(), key=lambda item: (-item[1], abs(item[0]), item[0]))[0][0]
@@ -234,7 +234,12 @@ def build_complex_system(strands):
         model.add(chains[strand_index])
 
     rows = _alignment_rows(candidates, chain_ids)
-    topology, configuration, pairs, box_size = convert_structure_to_oxdna(structure, rows)
+    topology, configuration, pairs, box_size = convert_structure_to_oxdna(
+        structure,
+        rows,
+        resolve_intercomplex_clashes=False,
+        check_overlap_sites=False,
+    )
     return topology, configuration, pairs, _assignment_report(candidates), box_size
 
 
@@ -261,6 +266,61 @@ def _settings_value(settings, name):
     return getattr(value, "value", value)
 
 
+def summarize_alignment_contacts(path, pairs, expected_step):
+    """Count restrained pairs in the final hb_list record, rejecting stale output."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"alignment contact observation is missing: {path}")
+
+    observations = []
+    for line_number, raw_line in enumerate(path.read_text().splitlines(), start=1):
+        line = raw_line.strip()
+        if not line:
+            continue
+        if "#" in line:
+            step_text = line.split("#", 1)[0].strip()
+            try:
+                step = int(step_text)
+            except ValueError as exc:
+                raise ValueError(f"invalid hb_list step on line {line_number} of {path}") from exc
+            observations.append({"step": step, "pairs": set()})
+            continue
+        if not observations:
+            raise ValueError(f"hb_list pair appears before a step record on line {line_number} of {path}")
+        values = line.split()
+        if len(values) != 2:
+            raise ValueError(f"invalid hb_list pair on line {line_number} of {path}")
+        try:
+            pair = tuple(sorted(int(value) for value in values))
+        except ValueError as exc:
+            raise ValueError(f"invalid hb_list pair on line {line_number} of {path}") from exc
+        observations[-1]["pairs"].add(pair)
+
+    if not observations:
+        raise ValueError(f"alignment contact observation contains no records: {path}")
+    final = observations[-1]
+    if final["step"] != expected_step:
+        raise RuntimeError(
+            f"alignment contact observation is at step {final['step']}, "
+            f"not final step {expected_step}"
+        )
+
+    selected_pairs = sorted({tuple(sorted(pair)) for pair in pairs})
+    selected = set(selected_pairs)
+    realized = sorted(selected & final["pairs"])
+    unrealized = sorted(selected - final["pairs"])
+    return {
+        "observation_file": path.name,
+        "observed_step": final["step"],
+        "expected_step": expected_step,
+        "selected_count": len(selected_pairs),
+        "realized_count": len(realized),
+        "unrealized_count": len(unrealized),
+        "realized_pairs": [list(pair) for pair in realized],
+        "unrealized_pairs": [list(pair) for pair in unrealized],
+    }
+
+
 def prepare_complex(folder, strands, settings):
     """Write the seed topology, configuration, traps, alignments and parameters."""
     folder = Path(folder)
@@ -269,8 +329,10 @@ def prepare_complex(folder, strands, settings):
     topology_path = folder / "topology.top"
     initial_configuration = folder / "start.dat"
     trap_path = folder / "mutual_trap.txt"
+    order_parameters_path = folder / "alignment_contacts.op"
     write_topology(topology, topology_path)
     write_configuration(initial_configuration, configuration, box_size)
+    order_parameters_path.write_text(bond_op(pairs, "alignment_contacts"))
     trap_blocks = [
         "{\ntype = mutual_trap\n"
         f"particle = {left}\nref_particle = {right}\n"
@@ -308,6 +370,7 @@ def prepare_complex(folder, strands, settings):
         "topology_path": topology_path,
         "initial_configuration": initial_configuration,
         "trap_path": trap_path,
+        "order_parameters_path": order_parameters_path,
         "seq_dep_path": seq_dep_path,
         "pairs": pairs,
         "assignments": assignments,
@@ -341,6 +404,9 @@ def run_annealing(prepared, settings, executable, runner=None):
             "TOPOLOGY": "../topology.top",
             "CONF": "start.dat",
             "TRAP_FILE": "../mutual_trap.txt",
+            "HB_OUTPUT_FILE": "alignment_contacts.dat",
+            "HB_PRINT_INTERVAL": settings.steps_per_stage,
+            "HB_ORDER_PARAMETERS_FILE": "../alignment_contacts.op",
             "STEPS": settings.steps_per_stage,
             "CONF_INTERVAL": settings.print_conf_interval,
             "REFRESH_VEL": 1 if stage_index == 1 else 0,
@@ -364,4 +430,12 @@ def run_annealing(prepared, settings, executable, runner=None):
         if not final_configuration.is_file():
             raise RuntimeError(f"annealing stage {stage_index} did not write last_conf.dat")
         previous_configuration = final_configuration
+    final_stage = folder / f"stage_{len(prepared['temperatures_C']):04d}"
+    contact_report = summarize_alignment_contacts(
+        final_stage / "alignment_contacts.dat",
+        prepared["pairs"],
+        settings.steps_per_stage,
+    )
+    prepared["contact_report"] = contact_report
+    write_json(folder / "contact_report.json", contact_report)
     return previous_configuration

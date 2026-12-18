@@ -36,6 +36,7 @@ class BuildComplexResult(Model):
     field_name: str = "BuildComplexResult"
     system_name: str
     selected_pair_count: int = Field(ge=0)
+    realized_pair_count: int = Field(ge=0)
     temperatures_C: list[float]
     strand_pairs: list[list[int]]
     configuration: FileStack = Reference()

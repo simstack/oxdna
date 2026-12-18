@@ -46,14 +46,14 @@ data_output_1 = {
 }
 
 data_output_2 = {
-	name = sticky_bonds.dat
-	print_every = 10000
+	name = {HB_OUTPUT_FILE}
+	print_every = {HB_PRINT_INTERVAL}
 	col_1 = {
 		type = step
 		units = steps
 	}
 	col_2 = {
 		type = hb_list
-		order_parameters_file = sticky_pairs.op
+		order_parameters_file = {HB_ORDER_PARAMETERS_FILE}
 	}
 }
